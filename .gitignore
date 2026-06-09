@@ -1,0 +1,19 @@
+# Node dependencies
+node_modules/
+npm-debug.log*
+
+# Database
+lenslocker.db
+lenslocker.db-journal
+
+# Local upload fallbacks & temp files
+uploads/
+public/models/*.json
+public/models/*-shard*
+
+# Environments
+.env
+
+# OS Files
+.DS_Store
+Thumbs.db

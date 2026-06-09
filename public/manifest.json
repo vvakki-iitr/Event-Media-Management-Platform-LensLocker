@@ -1,0 +1,27 @@
+{
+  "name": "LensLocker - Event & Media Hub",
+  "short_name": "LensLocker",
+  "description": "Centralized, secure Event & Media Hub for university groups with local AI Face ID matching.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0d0e12",
+  "theme_color": "#ff5e62",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji/assets/72x72/1f4f8.png",
+      "type": "image/png",
+      "sizes": "72x72"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji/assets/128x128/1f4f8.png",
+      "type": "image/png",
+      "sizes": "128x128"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji/assets/512x512/1f4f8.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

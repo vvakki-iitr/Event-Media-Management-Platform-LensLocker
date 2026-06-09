@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LensLocker — Event & Media Hub</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Style -->
+  <link rel="stylesheet" href="main.css">
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d0e12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="dark-theme">
+
+  <!-- Header Navigation -->
+  <header class="app-header glass">
+    <div class="header-container container">
+      <div class="logo-area" id="nav-logo">
+        <i data-lucide="camera" class="logo-icon"></i>
+        <span class="logo-text">Lens<span class="text-gradient">Locker</span></span>
+      </div>
+
+      <nav class="nav-links" id="header-nav">
+        <!-- Dynamic Links based on auth state -->
+      </nav>
+
+      <div class="header-actions">
+        <!-- Real-time Broadcast bell -->
+        <div class="notification-bell-container" id="bell-container" style="display: none;">
+          <button class="icon-btn" id="bell-btn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="badge" id="bell-badge" style="display: none;">0</span>
+          </button>
+          
+          <!-- Bell Dropdown -->
+          <div class="bell-dropdown glass hidden" id="bell-dropdown">
+            <div class="dropdown-header">
+              <h3>Real-time Alerts</h3>
+              <button class="txt-btn" id="mark-all-read-btn">Clear All</button>
+            </div>
+            <div class="dropdown-list" id="bell-list">
+              <!-- Broadcast items -->
+            </div>
+          </div>
+        </div>
+
+        <!-- User Profile Avatar/Button -->
+        <div class="user-profile-menu" id="user-menu-root">
+          <!-- Auth buttons or avatar will insert here -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main class="main-viewport container" id="app-viewport">
+    <!-- Screen content loaded dynamically -->
+    <div class="loader-container">
+      <div class="spinner"></div>
+      <p>Starting LensLocker...</p>
+    </div>
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="app-footer">
+    <div class="footer-container container">
+      <p>&copy; 2026 LensLocker. Powered by TF.js & face-api.js</p>
+      <div class="footer-links">
+        <a href="#/about">About</a>
+        <a href="#/terms">Terms</a>
+        <a href="#/privacy">Privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Broadcast Overlay -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Auth Modal (Login & Register) -->
+  <div class="modal-backdrop hidden" id="auth-modal">
+    <div class="modal-card glass scale-in">
+      <button class="modal-close-btn" id="auth-close-btn">&times;</button>
+      <div class="auth-tabs">
+        <button class="auth-tab-btn active" id="tab-login-btn">Log In</button>
+        <button class="auth-tab-btn" id="tab-register-btn">Create Profile</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <div class="input-group">
+          <label for="login-identity">Handle or Email</label>
+          <input type="text" id="login-identity" placeholder="e.g. jsmith" required>
+        </div>
+        <div class="input-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn primary-btn w-full">Sign In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <div class="input-group">
+          <label for="reg-handle">Unique Handle</label>
+          <input type="text" id="reg-handle" placeholder="e.g. photo_john" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" placeholder="e.g. john@university.edu" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" placeholder="Min 6 characters" required>
+        </div>
+        <div class="input-group">
+          <label for="reg-role">Access Level / Role</label>
+          <select id="reg-role" onchange="document.getElementById('admin-key-group').style.display = (this.value === 'Admin' || this.value === 'Photographer' || this.value === 'Club Member') ? 'block' : 'none'">
+            <option value="Viewer">Viewer (Public Gallery Guest)</option>
+            <option value="Club Member">Club Member (Access private media)</option>
+            <option value="Photographer">Photographer (Upload / Tag media)</option>
+            <option value="Admin">Admin (Full Control)</option>
+          </select>
+        </div>
+        <div class="input-group" id="admin-key-group" style="display:none;">
+          <label for="reg-admin-key">🔐 Role Authorization Key</label>
+          <input type="password" id="reg-admin-key" placeholder="Enter the role secret key" autocomplete="off">
+          <small style="color:var(--text-secondary); font-size:0.75rem;">Required for Admin, Photographer, and Club Member accounts.</small>
+        </div>
+        <div class="input-group" id="reg-group-container">
+          <label for="reg-group">Associated Society / Club</label>
+          <select id="reg-group">
+            <option value="">No Association</option>
+            <!-- Dynamic groups seeded -->
+          </select>
+        </div>
+        <button type="submit" class="btn primary-btn w-full">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div class="modal-backdrop hidden" id="upload-modal">
+    <div class="modal-card glass scale-in max-w-xl">
+      <div class="modal-header">
+        <h2>Upload Media Attachments</h2>
+        <button class="modal-close-btn" id="upload-close-btn">&times;</button>
+      </div>
+
+      <div class="input-group">
+        <label for="upload-occasion-select">Occasion / Event</label>
+        <select id="upload-occasion-select" required>
+          <!-- Dynamic options loaded -->
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label for="upload-gallery-select">Gallery (Optional Sub-album)</label>
+        <select id="upload-gallery-select">
+          <option value="">Full Event Feed</option>
+          <!-- Dynamic options -->
+        </select>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div class="drag-drop-zone" id="drop-zone">
+        <i data-lucide="upload-cloud" class="drag-icon"></i>
+        <p>Drag files here or <span class="browse-link">browse files</span></p>
+        <span class="file-limits">Support JPG, PNG, WEBP, MP4 (Max 50MB per file)</span>
+        <input type="file" id="file-input" multiple class="hidden" accept="image/*,video/*">
+      </div>
+
+      <!-- Hashing/ML Loader -->
+      <div id="upload-processing-msg" class="hidden text-center py-2">
+        <div class="small-spinner"></div>
+        <span class="text-sm">Calculating file checksums and predicting auto-keywords...</span>
+      </div>
+
+      <!-- Preview Grid Queue -->
+      <div class="upload-preview-grid" id="preview-grid">
+        <!-- Previews with progress bars, title, and keywords -->
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn secondary-btn" id="upload-cancel-btn">Cancel</button>
+        <button class="btn primary-btn" id="upload-start-btn" disabled>Start Upload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Face Enrollment Selfie Capture Modal -->
+  <div class="modal-backdrop hidden" id="selfie-modal">
+    <div class="modal-card glass scale-in">
+      <div class="modal-header">
+        <h2>Facial Signature Enrollment</h2>
+        <button class="modal-close-btn" id="selfie-close-btn">&times;</button>
+      </div>
+      
+      <div class="selfie-instructions text-sm">
+        <p>Enroll your facial signature to unlock <strong>Discover Me</strong>. Our local model extracts a 128-dimensional embedding from your browser and uploads it safely.</p>
+        <label class="checkbox-container">
+          <input type="checkbox" id="consent-checkbox">
+          <span class="checkmark"></span>
+          I consent to local face indexing & image detection matching under GDPR.
+        </label>
+      </div>
+
+      <div class="selfie-camera-viewport" style="margin-bottom: 20px;">
+        <div id="selfie-upload-box" class="upload-dropzone glass" style="padding: 30px; text-align: center; border: 2px dashed rgba(255,255,255,0.15); border-radius: var(--radius-md); cursor: pointer; transition: var(--transition-smooth);">
+          <i data-lucide="upload-cloud" style="width: 48px; height: 48px; color: var(--accent-color); margin-bottom: 12px; display: inline-block;"></i>
+          <p style="font-weight: 600; margin-bottom: 4px;">Upload your Reference Selfie</p>
+          <p class="text-xs text-secondary" id="selfie-upload-prompt">Click or drag an image here to extract Face ID</p>
+          <input type="file" id="selfie-file-input" accept="image/*" style="display: none;">
+        </div>
+        <canvas id="selfie-canvas" class="camera-canvas hidden" style="width: 100%; max-height: 250px; object-fit: contain; border-radius: var(--radius-md); border: 1px solid rgba(255,255,255,0.08); margin-top: 15px;"></canvas>
+        <div class="camera-overlay" id="camera-overlay-text" style="position: static; margin-top: 10px; font-weight: 500; font-size: 0.95rem; text-align: center; color: var(--accent-color);"></div>
+      </div>
+
+      <div class="selfie-actions" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button class="btn secondary-btn" id="btn-cancel-selfie">Cancel</button>
+        <button class="btn success-btn hidden" id="btn-save-selfie">Enroll Signature</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Overlay -->
+  <div class="lightbox-overlay hidden" id="lightbox">
+    <button class="lightbox-nav-btn prev-btn" id="lightbox-prev-btn"><i data-lucide="chevron-left"></i></button>
+    <div class="lightbox-content">
+      <div class="lightbox-media-wrapper">
+        <img id="lightbox-img" src="" alt="View attachment" class="hidden">
+        <video id="lightbox-video" src="" controls class="hidden"></video>
+      </div>
+      
+      <!-- Right Sidebar info -->
+      <div class="lightbox-sidebar glass">
+        <div class="sidebar-header">
+          <div class="uploader-info">
+            <i data-lucide="user" class="uploader-avatar"></i>
+            <div>
+              <h4 id="lightbox-uploader">uploader</h4>
+              <span class="text-xs" id="lightbox-date">June 9, 2026</span>
+            </div>
+          </div>
+          <button class="lightbox-close-btn" id="lightbox-close-btn">&times;</button>
+        </div>
+
+        <div class="sidebar-body">
+          <div class="attachment-meta">
+            <h3 id="lightbox-title">Photo Title</h3>
+            <div class="keywords-chips" id="lightbox-keywords">
+              <!-- Chip keywords -->
+            </div>
+          </div>
+
+          <!-- Tagged Friends -->
+          <div class="tagged-friends-section">
+            <div class="section-title">
+              <i data-lucide="users"></i>
+              <span>Tagged Profiles</span>
+              <button class="txt-btn" id="tag-friend-trigger">Tag Someone</button>
+            </div>
+            
+            <div class="tag-friend-search-container hidden" id="tag-friend-search-box">
+              <select id="tag-friend-select" class="tag-select-input">
+                <option value="">Select a user...</option>
+              </select>
+            </div>
+
+            <div class="tagged-avatars-list" id="lightbox-tagged-list">
+              <!-- Tagged handles -->
+            </div>
+          </div>
+
+          <!-- Feedbacks / Comments -->
+          <div class="feedback-section">
+            <h4>Remarks</h4>
+            <div class="comments-list" id="lightbox-comments-list">
+              <!-- Feedbacks -->
+            </div>
+            
+            <form id="comment-form" class="comment-input-area">
+              <input type="text" id="comment-input" placeholder="Type a remark..." required>
+              <button type="submit" class="send-btn"><i data-lucide="send"></i></button>
+            </form>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="social-stats">
+            <button class="action-btn" id="btn-react-like">
+              <i data-lucide="heart" id="like-icon"></i>
+              <span id="like-count">0</span>
+            </button>
+            <button class="action-btn" id="btn-bookmark">
+              <i data-lucide="bookmark" id="bookmark-icon"></i>
+            </button>
+          </div>
+
+          <div class="footer-downloads">
+            <button class="btn secondary-btn" id="btn-share-attachment"><i data-lucide="share-2"></i> Share</button>
+            <button class="btn primary-btn" id="btn-download-watermarked"><i data-lucide="download"></i> Download</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="lightbox-nav-btn next-btn" id="lightbox-next-btn"><i data-lucide="chevron-right"></i></button>
+  </div>
+
+  <!-- Share Link Modal -->
+  <div class="modal-backdrop hidden" id="share-modal">
+    <div class="modal-card glass scale-in max-w-sm">
+      <div class="modal-header">
+        <h3>Share Attachment</h3>
+        <button class="modal-close-btn" id="share-close-btn">&times;</button>
+      </div>
+      <div class="share-modal-body">
+        <p class="text-sm mb-4">Scan QR code or copy the link below to share this media.</p>
+        <div class="qr-container" id="share-qr-container">
+          <!-- QR image -->
+        </div>
+        <div class="copy-link-bar mt-4">
+          <input type="text" id="share-link-input" readonly>
+          <button class="btn primary-btn" id="btn-copy-share-link">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Occasion Creation Modal -->
+  <div class="modal-backdrop hidden" id="create-occasion-modal">
+    <div class="modal-card glass scale-in">
+      <div class="modal-header">
+        <h2>Launch New Occasion</h2>
+        <button class="modal-close-btn" id="create-occasion-close-btn">&times;</button>
+      </div>
+      <form id="create-occasion-form">
+        <div class="input-group">
+          <label for="occ-title">Occasion Title</label>
+          <input type="text" id="occ-title" placeholder="e.g. Annual Sports Day" required>
+        </div>
+        <div class="input-group">
+          <label for="occ-summary">Occasion Description / Summary</label>
+          <textarea id="occ-summary" rows="3" placeholder="Brief details about the occasion..."></textarea>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label for="occ-date">Occasion Date</label>
+            <input type="date" id="occ-date" required>
+          </div>
+          <div class="input-group">
+            <label for="occ-category">Category</label>
+            <select id="occ-category">
+              <option value="Photoshoot">Photoshoot</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Trip">Trip</option>
+              <option value="Competition">Competition</option>
+              <option value="Cultural Fest">Cultural Fest</option>
+              <option value="Party">Party</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="input-group">
+            <label for="occ-group-select">Organizing Society</label>
+            <select id="occ-group-select" required>
+              <!-- Dynamic groups loaded -->
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="occ-restricted">Access Restriction</label>
+            <select id="occ-restricted">
+              <option value="0">Public (Viewable by everyone)</option>
+              <option value="1">Private (Group members only)</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="occ-banner-url">Banner Cover URL (Optional)</label>
+          <input type="text" id="occ-banner-url" placeholder="https://source.unsplash.com/... or leave blank">
+        </div>
+        <button type="submit" class="btn primary-btn w-full mt-4">Publish Occasion</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sub-Gallery Creation Modal -->
+  <div class="modal-backdrop hidden" id="create-gallery-modal">
+    <div class="modal-card glass scale-in max-w-sm">
+      <div class="modal-header">
+        <h3>Create Sub-Gallery</h3>
+        <button class="modal-close-btn" id="create-gallery-close-btn">&times;</button>
+      </div>
+      <form id="create-gallery-form">
+        <div class="input-group">
+          <label for="gal-title">Gallery Title</label>
+          <input type="text" id="gal-title" placeholder="e.g. Finals / Award Ceremony" required>
+        </div>
+        <div class="input-group">
+          <label for="gal-summary">Gallery Summary</label>
+          <input type="text" id="gal-summary" placeholder="e.g. Action shots from finals">
+        </div>
+        <div class="input-group">
+          <label for="gal-restricted">Access Restriction</label>
+          <select id="gal-restricted">
+            <option value="0">Public (Public Access)</option>
+            <option value="1">Private (Group members only)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn primary-btn w-full mt-4">Create Gallery</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating back to top button -->
+  <button class="back-to-top-btn hidden" id="back-to-top-btn">
+    <i data-lucide="chevron-up"></i>
+  </button>
+
+  <!-- Load Real-time socket (must be sync for io() to work) -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- AI CDN libs loaded async so they don't block the page -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js" async></script>
+  <script src="https://unpkg.com/lucide@latest" async></script>
+  <script type="module" src="aiEngine.js?v=5"></script>
+  <script type="module" src="appCore.js?v=5"></script>
+  <!-- STANDALONE AUTH: Works even if module scripts fail to load -->
+  <script>
+    window.__appStarted = false;
+
+    // ---- Tab Switching ----
+    document.getElementById('tab-login-btn').addEventListener('click', function() {
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('register-form').classList.add('hidden');
+      this.classList.add('active');
+      document.getElementById('tab-register-btn').classList.remove('active');
+    });
+
+    document.getElementById('tab-register-btn').addEventListener('click', function() {
+      document.getElementById('register-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+      this.classList.add('active');
+      document.getElementById('tab-login-btn').classList.remove('active');
+      // Load groups for the registration dropdown
+      fetch('/api/groups').then(function(r){ return r.json(); }).then(function(groups){
+        var sel = document.getElementById('reg-group');
+        sel.innerHTML = '<option value="">No Association</option>';
+        groups.forEach(function(g){
+          sel.innerHTML += '<option value="'+g.id+'">'+g.name+'</option>';
+        });
+      }).catch(function(){});
+    });
+
+    // ---- Login Form ----
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      if (window.__appStarted) {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      var identity = document.getElementById('login-identity').value.trim();
+      var password = document.getElementById('login-password').value;
+      if (!identity || !password) return;
+
+      var btn = this.querySelector('button[type="submit"]');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+
+      fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identity: identity, password: password })
+      })
+      .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+      .then(function(result) {
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
+        if (!result.ok) {
+          alert(result.data.error || 'Login failed');
+          return;
+        }
+        // Save token and profile in sessionStorage
+        sessionStorage.setItem('token', result.data.token);
+        sessionStorage.setItem('profile', JSON.stringify(result.data.profile));
+        // Reload page — appCore.js will pick up the session
+        window.location.reload();
+      })
+      .catch(function(err) {
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
+        alert('Login failed: ' + err.message);
+      });
+    });
+
+    // ---- Register Form ----
+    document.getElementById('register-form').addEventListener('submit', function(e) {
+      if (window.__appStarted) {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      var handle = document.getElementById('reg-handle').value.trim();
+      var email = document.getElementById('reg-email').value.trim();
+      var password = document.getElementById('reg-password').value;
+      var role = document.getElementById('reg-role').value;
+      var groupId = document.getElementById('reg-group').value;
+      var adminKey = document.getElementById('reg-admin-key').value;
+      if (!handle || !email || !password) return;
+
+      // Client-side check: role key required if privileged role selected
+      if ((role === 'Admin' || role === 'Photographer' || role === 'Club Member') && !adminKey) {
+        alert('Please enter the Role Authorization Key to register for this role.');
+        return;
+      }
+
+      // Client-side check: club selection required for Club Member and Admin
+      if ((role === 'Club Member' || role === 'Admin') && !groupId) {
+        alert('Please select an Associated Society / Club.');
+        return;
+      }
+
+      var btn = this.querySelector('button[type="submit"]');
+      btn.textContent = 'Creating account...';
+      btn.disabled = true;
+
+      fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          handle: handle,
+          email_address: email,
+          password: password,
+          access_level: role,
+          group_id: groupId || null,
+          admin_key: adminKey || ''
+        })
+      })
+      .then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+      .then(function(result) {
+        btn.textContent = 'Create Account';
+        btn.disabled = false;
+        if (!result.ok) {
+          alert(result.data.error || 'Registration failed');
+          return;
+        }
+        // Save token and profile in sessionStorage
+        sessionStorage.setItem('token', result.data.token);
+        sessionStorage.setItem('profile', JSON.stringify(result.data.profile));
+        // Reload page — appCore.js will pick up the session
+        window.location.reload();
+      })
+      .catch(function(err) {
+        btn.textContent = 'Create Account';
+        btn.disabled = false;
+        alert('Registration failed: ' + err.message);
+      });
+    });
+
+    // ---- Safety Net: Show login or welcome after 5 seconds if modules didn't start ----
+    setTimeout(function() {
+      if (!window.__appStarted) {
+        var loader = document.querySelector('.loader-container');
+        if (loader) loader.style.display = 'none';
+ 
+        var existingToken = sessionStorage.getItem('token');
+        var existingProfile = sessionStorage.getItem('profile');
+ 
+        if (existingToken && existingProfile) {
+          // User is logged in but appCore.js failed — show a basic welcome
+          var profile = JSON.parse(existingProfile);
+          var viewport = document.getElementById('app-viewport');
+          viewport.innerHTML = '<div style="text-align:center; padding:60px 20px;">' +
+            '<h1 style="margin-bottom:12px;">Welcome, @' + profile.handle + '!</h1>' +
+            '<p style="color:var(--text-secondary); margin-bottom:24px;">Role: ' + profile.access_level + '</p>' +
+            '<p style="color:var(--text-secondary); margin-bottom:24px;">The app is loading modules in the background. If this page persists, try refreshing.</p>' +
+            '<button class="btn primary-btn" onclick="sessionStorage.clear(); window.location.reload();">Sign Out</button>' +
+            '</div>';
+        } else {
+          // Not logged in — show login modal
+          console.warn('Module scripts did not start. Using standalone auth.');
+          document.body.classList.add('not-logged-in');
+          var modal = document.getElementById('auth-modal');
+          if (modal) modal.classList.remove('hidden');
+          var closeBtn = document.getElementById('auth-close-btn');
+          if (closeBtn) closeBtn.style.display = 'none';
+        }
+      }
+    }, 5000);
+  </script>
+</body>
+</html>
